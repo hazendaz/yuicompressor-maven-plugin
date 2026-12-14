@@ -20,6 +20,7 @@ import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.build.BuildContext;
+import org.codehaus.plexus.build.messages.Messages;
 import org.codehaus.plexus.util.DirectoryScanner;
 import org.codehaus.plexus.util.Scanner;
 
@@ -109,6 +110,12 @@ public abstract class MojoSupport extends AbstractMojo {
     @Inject
     protected BuildContext buildContext;
 
+    /**
+     * Build messages.
+     */
+    @Inject
+    protected Messages messages;
+
     /** The js error reporter. */
     protected ErrorReporter4Mojo jsErrorReporter;
 
@@ -129,7 +136,7 @@ public abstract class MojoSupport extends AbstractMojo {
             jswarn = true;
         }
 
-        jsErrorReporter = new ErrorReporter4Mojo(getLog(), jswarn, buildContext);
+        jsErrorReporter = new ErrorReporter4Mojo(getLog(), jswarn, messages);
 
         try {
             beforeProcess();
@@ -208,8 +215,7 @@ public abstract class MojoSupport extends AbstractMojo {
             return;
         }
         if (!srcRoot.exists()) {
-            buildContext.addMessage(srcRoot, 0, 0, "Directory " + srcRoot.getPath() + " does not exist",
-                    BuildContext.SEVERITY_WARNING, null);
+            messages.warning(srcRoot.toPath()).create("Directory " + srcRoot.getPath() + " does not exist");
             getLog().info("Directory " + srcRoot.getPath() + " does not exist");
             return;
         }

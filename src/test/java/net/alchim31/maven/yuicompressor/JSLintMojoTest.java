@@ -9,12 +9,15 @@ package net.alchim31.maven.yuicompressor;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.maven.api.plugin.testing.MojoExtension;
 import org.apache.maven.plugin.LegacySupport;
 import org.codehaus.plexus.build.DefaultBuildContext;
 import org.codehaus.plexus.build.connect.BuildConnection;
+import org.codehaus.plexus.build.messages.MessageBuilder;
+import org.codehaus.plexus.build.messages.Messages;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -115,10 +118,14 @@ class JSLintMojoTest {
         final BuildContext legacyCtx = Mockito.mock(BuildContext.class);
         final BuildConnection connection = Mockito.mock(BuildConnection.class);
         final LegacySupport legacySupport = Mockito.mock(LegacySupport.class);
+        final Messages messages = createMessages();
+
         Mockito.lenient().when(legacyCtx.newFileOutputStream(ArgumentMatchers.any(File.class)))
                 .thenAnswer(inv -> Files.newOutputStream(((File) inv.getArgument(0)).toPath()));
+
         final var buildContext = new DefaultBuildContext(legacyCtx, connection, legacySupport);
         MojoExtension.setVariableValueToObject(mojo, "buildContext", buildContext);
+        MojoExtension.setVariableValueToObject(mojo, "messages", messages);
         MojoExtension.setVariableValueToObject(mojo, "skip", false);
         MojoExtension.setVariableValueToObject(mojo, "jswarn", false);
         MojoExtension.setVariableValueToObject(mojo, "failOnWarning", false);
@@ -132,5 +139,22 @@ class JSLintMojoTest {
                 tempDir.toPath().resolve("nonexistent-src").toFile());
         MojoExtension.setVariableValueToObject(mojo, "resources", List.of());
         return mojo;
+    }
+
+    /**
+     * Creates mocked Plexus messages with fluent builders.
+     *
+     * @return configured messages mock
+     */
+    private Messages createMessages() {
+        final Messages messages = Mockito.mock(Messages.class);
+        final MessageBuilder messageBuilder = Mockito.mock(MessageBuilder.class);
+
+        Mockito.when(messages.warning(ArgumentMatchers.any(Path.class))).thenReturn(messageBuilder);
+        Mockito.when(messages.error(ArgumentMatchers.any(Path.class))).thenReturn(messageBuilder);
+        Mockito.when(messageBuilder.line(ArgumentMatchers.anyInt())).thenReturn(messageBuilder);
+        Mockito.when(messageBuilder.column(ArgumentMatchers.anyInt())).thenReturn(messageBuilder);
+
+        return messages;
     }
 }

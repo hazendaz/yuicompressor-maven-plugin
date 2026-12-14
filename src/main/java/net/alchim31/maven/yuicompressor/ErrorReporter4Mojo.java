@@ -9,7 +9,7 @@ package net.alchim31.maven.yuicompressor;
 import java.io.File;
 
 import org.apache.maven.plugin.logging.Log;
-import org.codehaus.plexus.build.BuildContext;
+import org.codehaus.plexus.build.messages.Messages;
 import org.mozilla.javascript.ErrorReporter;
 import org.mozilla.javascript.EvaluatorException;
 
@@ -33,8 +33,8 @@ public class ErrorReporter4Mojo implements ErrorReporter {
     /** The error cnt. */
     private int errorCnt;
 
-    /** The build context. */
-    private BuildContext buildContext;
+    /** The messages. */
+    private Messages messages;
 
     /** The source file. */
     private File sourceFile;
@@ -46,13 +46,13 @@ public class ErrorReporter4Mojo implements ErrorReporter {
      *            the log
      * @param jswarn
      *            the jswarn
-     * @param buildContext
-     *            the build context
+     * @param messages
+     *            the build messages
      */
-    public ErrorReporter4Mojo(Log log, boolean jswarn, BuildContext buildContext) {
+    public ErrorReporter4Mojo(Log log, boolean jswarn, Messages messages) {
         this.log = log;
         this.acceptWarn = jswarn;
-        this.buildContext = buildContext;
+        this.messages = messages;
     }
 
     /**
@@ -89,7 +89,9 @@ public class ErrorReporter4Mojo implements ErrorReporter {
     @Override
     public void error(String message, String sourceName, int line, String lineSource, int lineOffset) {
         String fullMessage = newMessage(message, sourceName, line, lineSource, lineOffset);
-        buildContext.addMessage(sourceFile, line, lineOffset, message, BuildContext.SEVERITY_ERROR, null);
+        if (sourceFile != null) {
+            messages.error(sourceFile.toPath()).line(line).column(lineOffset).create(message);
+        }
         log.error(fullMessage);
         errorCnt++;
     }
@@ -105,7 +107,9 @@ public class ErrorReporter4Mojo implements ErrorReporter {
     public void warning(String message, String sourceName, int line, String lineSource, int lineOffset) {
         if (acceptWarn) {
             String fullMessage = newMessage(message, sourceName, line, lineSource, lineOffset);
-            buildContext.addMessage(sourceFile, line, lineOffset, message, BuildContext.SEVERITY_WARNING, null);
+            if (sourceFile != null) {
+                messages.warning(sourceFile.toPath()).line(line).column(lineOffset).create(message);
+            }
             log.warn(fullMessage);
             warningCnt++;
         }

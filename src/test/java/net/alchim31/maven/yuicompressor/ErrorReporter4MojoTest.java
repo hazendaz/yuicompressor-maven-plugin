@@ -9,11 +9,11 @@ package net.alchim31.maven.yuicompressor;
 import java.nio.file.Path;
 
 import org.apache.maven.plugin.logging.Log;
-import org.codehaus.plexus.build.BuildContext;
+import org.codehaus.plexus.build.messages.MessageBuilder;
+import org.codehaus.plexus.build.messages.Messages;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,14 +29,34 @@ class ErrorReporter4MojoTest {
     @Mock
     private Log log;
 
-    /** Plexus build context (mocked). */
+    /** Plexus messages (mocked). */
     @Mock
-    private BuildContext buildContext;
+    private Messages messages;
+
+    /** Plexus error message builder (mocked). */
+    @Mock
+    private MessageBuilder errorBuilder;
+
+    /** Plexus warning message builder (mocked). */
+    @Mock
+    private MessageBuilder warningBuilder;
 
     /**
      * Instantiates a new error reporter4 mojo test.
      */
     ErrorReporter4MojoTest() {
+    }
+
+    /**
+     * Creates an error reporter with the supplied warning configuration.
+     *
+     * @param acceptWarn
+     *            whether warnings are accepted
+     *
+     * @return the error reporter
+     */
+    private ErrorReporter4Mojo createReporter(boolean acceptWarn) {
+        return new ErrorReporter4Mojo(log, acceptWarn, messages);
     }
 
     // ------------------------------------------------------------------ error
@@ -46,7 +66,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testError_incrementsErrorCount() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.error("msg", "src.js", 1, "lineSource", 0);
         Assertions.assertEquals(1, reporter.getErrorCnt());
     }
@@ -56,21 +76,29 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testError_logsToMavenLog() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.error("msg", "src.js", 2, "lineSource", 5);
         Mockito.verify(log).error(Mockito.anyString());
     }
 
     /**
-     * Test that {@code error()} notifies the build context with SEVERITY_ERROR.
+     * Test that {@code error()} notifies Plexus with the correct diagnostic.
      */
     @Test
-    void testError_addsBuildContextMessage() {
-        final var file = Path.of("src.js").toFile();
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
-        reporter.setFile(file);
+    void testError_addsMessagesDiagnostic() {
+        final var file = Path.of("src.js");
+        Mockito.when(messages.error(file)).thenReturn(errorBuilder);
+        Mockito.when(errorBuilder.line(Mockito.anyInt())).thenReturn(errorBuilder);
+        Mockito.when(errorBuilder.column(Mockito.anyInt())).thenReturn(errorBuilder);
+
+        final var reporter = createReporter(true);
+        reporter.setFile(file.toFile());
         reporter.error("msg", "src.js", 3, "lineSource", 1);
-        Mockito.verify(buildContext).addMessage(file, 3, 1, "msg", BuildContext.SEVERITY_ERROR, null);
+
+        Mockito.verify(messages).error(file);
+        Mockito.verify(errorBuilder).line(3);
+        Mockito.verify(errorBuilder).column(1);
+        Mockito.verify(errorBuilder).create("msg");
     }
 
     /**
@@ -78,7 +106,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testError_multipleCallsAccumulateCount() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.error("e1", null, 1, null, 0);
         reporter.error("e2", null, 2, null, 0);
         reporter.error("e3", null, 3, null, 0);
@@ -92,7 +120,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testWarning_whenAcceptWarnTrue_incrementsWarningCount() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.warning("warn", "src.js", 1, "lineSource", 0);
         Assertions.assertEquals(1, reporter.getWarningCnt());
     }
@@ -102,21 +130,29 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testWarning_whenAcceptWarnTrue_logsWarning() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.warning("warn", "src.js", 1, "lineSource", 0);
         Mockito.verify(log).warn(Mockito.anyString());
     }
 
     /**
-     * Test that {@code warning()} notifies the build context when warnings are accepted.
+     * Test that {@code warning()} notifies Plexus with the correct diagnostic.
      */
     @Test
-    void testWarning_whenAcceptWarnTrue_addsBuildContextMessage() {
-        final var file = Path.of("src.js").toFile();
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
-        reporter.setFile(file);
+    void testWarning_whenAcceptWarnTrue_addsMessagesDiagnostic() {
+        final var file = Path.of("src.js");
+        Mockito.when(messages.warning(file)).thenReturn(warningBuilder);
+        Mockito.when(warningBuilder.line(Mockito.anyInt())).thenReturn(warningBuilder);
+        Mockito.when(warningBuilder.column(Mockito.anyInt())).thenReturn(warningBuilder);
+
+        final var reporter = createReporter(true);
+        reporter.setFile(file.toFile());
         reporter.warning("warn", "src.js", 7, "lineSource", 2);
-        Mockito.verify(buildContext).addMessage(file, 7, 2, "warn", BuildContext.SEVERITY_WARNING, null);
+
+        Mockito.verify(messages).warning(file);
+        Mockito.verify(warningBuilder).line(7);
+        Mockito.verify(warningBuilder).column(2);
+        Mockito.verify(warningBuilder).create("warn");
     }
 
     /**
@@ -124,7 +160,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testWarning_whenAcceptWarnFalse_doesNotIncrementCount() {
-        final var reporter = new ErrorReporter4Mojo(log, false, buildContext);
+        final var reporter = createReporter(false);
         reporter.warning("warn", "src.js", 1, "lineSource", 0);
         Assertions.assertEquals(0, reporter.getWarningCnt());
     }
@@ -134,20 +170,20 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testWarning_whenAcceptWarnFalse_doesNotLog() {
-        final var reporter = new ErrorReporter4Mojo(log, false, buildContext);
+        final var reporter = createReporter(false);
         reporter.warning("warn", "src.js", 1, "lineSource", 0);
         Mockito.verify(log, Mockito.never()).warn(Mockito.anyString());
     }
 
     /**
-     * Test that {@code warning()} does NOT notify the build context when warnings are suppressed.
+     * Test that {@code warning()} does NOT notify Plexus when warnings are suppressed.
      */
     @Test
-    void testWarning_whenAcceptWarnFalse_doesNotNotifyBuildContext() {
-        final var reporter = new ErrorReporter4Mojo(log, false, buildContext);
+    void testWarning_whenAcceptWarnFalse_doesNotNotifyMessages() {
+        final var reporter = createReporter(false);
+        reporter.setFile(Path.of("src.js").toFile());
         reporter.warning("warn", "src.js", 1, "lineSource", 0);
-        Mockito.verify(buildContext, Mockito.never()).addMessage(Mockito.any(), Mockito.anyInt(), Mockito.anyInt(),
-                Mockito.anyString(), Mockito.anyInt(), Mockito.any());
+        Mockito.verifyNoInteractions(messages);
     }
 
     // ---------------------------------------------------------- runtimeError
@@ -157,7 +193,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testRuntimeError_throwsEvaluatorException() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         Assertions.assertThrows(EvaluatorException.class,
                 () -> reporter.runtimeError("runtime", "src.js", 1, "lineSource", 0));
     }
@@ -167,7 +203,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testRuntimeError_incrementsErrorCount() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         try {
             reporter.runtimeError("runtime", "src.js", 1, "lineSource", 0);
         } catch (EvaluatorException ignored) {
@@ -183,14 +219,12 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testSetDefaultFileName_nonEmpty_usedInMessage() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.setDefaultFileName("myFile.js");
-        // trigger an error with null sourceName so the default is used
-        final var captor = ArgumentCaptor.forClass(String.class);
+
         reporter.error("oops", null, 1, null, 0);
-        Mockito.verify(log).error(captor.capture());
-        Assertions.assertTrue(captor.getValue().contains("myFile.js"),
-                "Expected default filename to appear in the error message");
+
+        Mockito.verify(log).error(Mockito.contains("myFile.js"));
     }
 
     /**
@@ -198,15 +232,13 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testSetDefaultFileName_empty_clearsDefaultName() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.setDefaultFileName("myFile.js");
-        reporter.setDefaultFileName(""); // empty should set to null
-        final var captor = ArgumentCaptor.forClass(String.class);
+        reporter.setDefaultFileName("");
+
         reporter.error("oops", null, 1, null, 0);
-        Mockito.verify(log).error(captor.capture());
-        // With null default filename the message contains only the error text
-        Assertions.assertFalse(captor.getValue().contains("myFile.js"),
-                "Expected cleared filename to not appear in the error message");
+
+        Mockito.verify(log).error(Mockito.<CharSequence> argThat(message -> !message.toString().contains("myFile.js")));
     }
 
     // -------------------------------------------------------- message format
@@ -216,15 +248,14 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testMessageFormat_includesSourceLineColumn() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
-        final var captor = ArgumentCaptor.forClass(String.class);
+        final var reporter = createReporter(true);
+
         reporter.error("bad syntax", "app.js", 10, "var x =", 4);
-        Mockito.verify(log).error(captor.capture());
-        final var msg = captor.getValue();
-        Assertions.assertTrue(msg.contains("app.js"), "Expected source name in message");
-        Assertions.assertTrue(msg.contains("10"), "Expected line number in message");
-        Assertions.assertTrue(msg.contains("4"), "Expected column offset in message");
-        Assertions.assertTrue(msg.contains("bad syntax"), "Expected error text in message");
+
+        Mockito.verify(log)
+                .error(Mockito.<CharSequence> argThat(
+                        message -> message.toString().contains("app.js") && message.toString().contains("10")
+                                && message.toString().contains("4") && message.toString().contains("bad syntax")));
     }
 
     /**
@@ -232,12 +263,11 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testMessageFormat_includesLineSource() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
-        final var captor = ArgumentCaptor.forClass(String.class);
+        final var reporter = createReporter(true);
+
         reporter.error("msg", "a.js", 1, "var x = $bad;", 0);
-        Mockito.verify(log).error(captor.capture());
-        Assertions.assertTrue(captor.getValue().contains("var x = $bad;"),
-                "Expected lineSource to be appended to message");
+
+        Mockito.verify(log).error(Mockito.contains("var x = $bad;"));
     }
 
     /**
@@ -245,12 +275,11 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testMessageFormat_nullMessage_showsUnknownError() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
-        final var captor = ArgumentCaptor.forClass(String.class);
+        final var reporter = createReporter(true);
+
         reporter.error(null, "a.js", 1, null, 0);
-        Mockito.verify(log).error(captor.capture());
-        Assertions.assertTrue(captor.getValue().contains("unknown error"),
-                "Expected 'unknown error' placeholder for null message");
+
+        Mockito.verify(log).error(Mockito.contains("unknown error"));
     }
 
     /**
@@ -258,13 +287,12 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testMessageFormat_nullSourceName_usesDefaultFilename() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.setDefaultFileName("fallback.js");
-        final var captor = ArgumentCaptor.forClass(String.class);
+
         reporter.error("err", null, 5, null, 0);
-        Mockito.verify(log).error(captor.capture());
-        Assertions.assertTrue(captor.getValue().contains("fallback.js"),
-                "Expected default filename to be used when sourceName is null");
+
+        Mockito.verify(log).error(Mockito.contains("fallback.js"));
     }
 
     /**
@@ -272,36 +300,40 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testMessageFormat_noSourceAtAll_onlyMessageText() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
-        final var captor = ArgumentCaptor.forClass(String.class);
+        final var reporter = createReporter(true);
+
         reporter.error("just the error", null, 1, null, 0);
-        Mockito.verify(log).error(captor.capture());
-        // The message should just be the error text; no "null" string
-        Assertions.assertFalse(captor.getValue().contains("null"),
-                "Message should not contain the literal string 'null'");
-        Assertions.assertTrue(captor.getValue().contains("just the error"), "Expected the error text to be present");
+
+        Mockito.verify(log).error(Mockito.<CharSequence> argThat(
+                message -> !message.toString().contains("null") && message.toString().contains("just the error")));
     }
 
     // ---------------------------------------------------------------- setFile
 
     /**
-     * Test that {@code setFile()} updates the source file used when calling {@code addMessage}.
+     * Test that {@code setFile()} updates the source file used when reporting diagnostics.
      */
     @Test
-    void testSetFile_updatesSourceFileForBuildContext() {
-        final var file1 = Path.of("first.js").toFile();
-        final var file2 = Path.of("second.js").toFile();
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+    void testSetFile_updatesSourceFileForMessages() {
+        final var file1 = Path.of("first.js");
+        final var file2 = Path.of("second.js");
 
-        reporter.setFile(file1);
+        Mockito.when(messages.error(file1)).thenReturn(errorBuilder);
+        Mockito.when(messages.error(file2)).thenReturn(errorBuilder);
+        Mockito.when(errorBuilder.line(Mockito.anyInt())).thenReturn(errorBuilder);
+        Mockito.when(errorBuilder.column(Mockito.anyInt())).thenReturn(errorBuilder);
+
+        final var reporter = createReporter(true);
+
+        reporter.setFile(file1.toFile());
         reporter.error("e", null, 1, null, 0);
-        Mockito.verify(buildContext).addMessage(Mockito.eq(file1), Mockito.anyInt(), Mockito.anyInt(),
-                Mockito.anyString(), Mockito.anyInt(), Mockito.isNull());
 
-        reporter.setFile(file2);
+        Mockito.verify(messages).error(file1);
+
+        reporter.setFile(file2.toFile());
         reporter.error("e", null, 2, null, 0);
-        Mockito.verify(buildContext).addMessage(Mockito.eq(file2), Mockito.anyInt(), Mockito.anyInt(),
-                Mockito.anyString(), Mockito.anyInt(), Mockito.isNull());
+
+        Mockito.verify(messages).error(file2);
     }
 
     // --------------------------------------------------------------- counters
@@ -311,7 +343,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testInitialCountersAreZero() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         Assertions.assertEquals(0, reporter.getErrorCnt());
         Assertions.assertEquals(0, reporter.getWarningCnt());
     }
@@ -321,7 +353,7 @@ class ErrorReporter4MojoTest {
      */
     @Test
     void testErrorAndWarningCountersAreIndependent() {
-        final var reporter = new ErrorReporter4Mojo(log, true, buildContext);
+        final var reporter = createReporter(true);
         reporter.error("e", null, 1, null, 0);
         reporter.warning("w", null, 2, null, 0);
         Assertions.assertEquals(1, reporter.getErrorCnt());

@@ -10,6 +10,7 @@ import java.io.File;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.maven.api.plugin.testing.InjectMojo;
@@ -19,6 +20,8 @@ import org.apache.maven.model.Resource;
 import org.apache.maven.plugin.LegacySupport;
 import org.codehaus.plexus.build.DefaultBuildContext;
 import org.codehaus.plexus.build.connect.BuildConnection;
+import org.codehaus.plexus.build.messages.MessageBuilder;
+import org.codehaus.plexus.build.messages.Messages;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -316,7 +319,7 @@ class YuiCompressorMojoTest {
      * Test that already-minified files (matching the suffix pattern) are skipped.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup fails
      */
     @Test
     void testMojoExecute_alreadyMinifiedFile_isSkipped() throws Exception {
@@ -340,7 +343,7 @@ class YuiCompressorMojoTest {
      * Test that statistics logging does not throw an exception when files are processed.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_statisticsEnabled_doesNotThrow() throws Exception {
@@ -365,7 +368,7 @@ class YuiCompressorMojoTest {
      * Test that the {@code nocompress} option copies the file as-is (no actual compression).
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_nocompress_copiesFileAsIs() throws Exception {
@@ -394,7 +397,7 @@ class YuiCompressorMojoTest {
      * Test that gzip=true creates a .gz file alongside the compressed output.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_gzipEnabled_createsGzFile() throws Exception {
@@ -424,7 +427,7 @@ class YuiCompressorMojoTest {
      * Test that statistics logging works correctly for CSS files.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_statisticsEnabled_withCss() throws Exception {
@@ -451,7 +454,7 @@ class YuiCompressorMojoTest {
      * Test that the {@code force} option re-compresses a file even when the output is newer than the input.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_forceOption_recompressesExistingOutput() throws Exception {
@@ -486,7 +489,7 @@ class YuiCompressorMojoTest {
      * Test that {@code useSmallestFile=true} keeps the original file when compressed output is larger.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_useSmallestFile_keepOriginalWhenCompressedIsLarger() throws Exception {
@@ -514,7 +517,7 @@ class YuiCompressorMojoTest {
      * Test that resource directories are processed when {@code excludeResources=false}.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_resourcesProcessed_whenNotExcluded() throws Exception {
@@ -550,7 +553,7 @@ class YuiCompressorMojoTest {
      * Test that setting linebreakpos produces output with line breaks in JS.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_withLinebreakpos_jsFile() throws Exception {
@@ -577,7 +580,7 @@ class YuiCompressorMojoTest {
      * Test statistics + gzip together for a CSS file.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_gzipAndStatistics_cssFile() throws Exception {
@@ -608,7 +611,7 @@ class YuiCompressorMojoTest {
      * Test that nomunge=true keeps variable names unobfuscated.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_nomunge_doesNotObfuscate() throws Exception {
@@ -636,7 +639,7 @@ class YuiCompressorMojoTest {
      * Test that disableOptimizations=true still produces valid output.
      *
      * @throws Exception
-     *             if test fails
+     *             if test setup or execution fails
      */
     @Test
     void testMojoExecute_disableOptimizations_producesOutput() throws Exception {
@@ -659,7 +662,7 @@ class YuiCompressorMojoTest {
     // ----------------------------------------------------------- helper methods
 
     /**
-     * Creates a YuiCompressorMojo configured with a mock build context, source and output directories.
+     * Creates a YuiCompressorMojo configured with a mock build context, messages, source and output directories.
      *
      * @param warSourceDirectory
      *            the webapp source directory
@@ -675,6 +678,7 @@ class YuiCompressorMojoTest {
         final var mojo = new YuiCompressorMojo();
         final var buildContext = buildDefaultBuildContext();
         MojoExtension.setVariableValueToObject(mojo, "buildContext", buildContext);
+        MojoExtension.setVariableValueToObject(mojo, "messages", buildMessages());
         MojoExtension.setVariableValueToObject(mojo, "encoding", "UTF-8");
         MojoExtension.setVariableValueToObject(mojo, "suffix", "-min");
         MojoExtension.setVariableValueToObject(mojo, "nosuffix", false);
@@ -704,9 +708,9 @@ class YuiCompressorMojoTest {
     }
 
     /**
-     * Creates a bare YuiCompressorMojo with only the build context injected.
+     * Creates a bare YuiCompressorMojo with the build context and messages injected.
      *
-     * @return mojo with build context
+     * @return mojo with build context and messages
      *
      * @throws Exception
      *             if field injection fails
@@ -714,7 +718,23 @@ class YuiCompressorMojoTest {
     private YuiCompressorMojo createMojoWithBuildContext() throws Exception {
         final var mojo = new YuiCompressorMojo();
         MojoExtension.setVariableValueToObject(mojo, "buildContext", buildDefaultBuildContext());
+        MojoExtension.setVariableValueToObject(mojo, "messages", buildMessages());
         return mojo;
+    }
+
+    /**
+     * Creates a mocked Plexus messages instance suitable for direct mojo tests.
+     *
+     * @return configured messages instance
+     */
+    private Messages buildMessages() {
+        final Messages messages = Mockito.mock(Messages.class);
+        final MessageBuilder messageBuilder = Mockito.mock(MessageBuilder.class);
+
+        Mockito.lenient().when(messages.warning(ArgumentMatchers.any(Path.class))).thenReturn(messageBuilder);
+        Mockito.lenient().when(messages.error(ArgumentMatchers.any(Path.class))).thenReturn(messageBuilder);
+
+        return messages;
     }
 
     /**
