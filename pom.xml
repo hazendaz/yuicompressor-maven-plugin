@@ -126,7 +126,7 @@
 
         <!-- Maven Artifacts -->
         <invoker-plugin.version>3.10.1</invoker-plugin.version>
-        <maven.version>3.10.2</maven.version>
+        <maven.version>3.10.3</maven.version>
         <maven-plugin.version>3.16.0</maven-plugin.version>
 
         <mockito.version>5.25.0</mockito.version>
@@ -198,15 +198,7 @@
             <artifactId>maven-core</artifactId>
             <version>${maven.version}</version>
             <scope>provided</scope>
-            <exclusions>
-                <!-- Reported issue https://github.com/apache/maven-resolver/issues/2174 -->
-                <exclusion>
-                    <groupId>org.slf4j</groupId>
-                    <artifactId>jcl-over-slf4j</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
-        <!-- Ensure jcl doe to exclusion above -->
         <dependency>
             <groupId>commons-logging</groupId>
             <artifactId>commons-logging</artifactId>
