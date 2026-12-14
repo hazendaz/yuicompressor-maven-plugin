@@ -290,7 +290,7 @@
                 </property>
             </activation>
             <properties>
-                <groovyVersion>6.0.0</groovyVersion>
+                <groovyVersion>6.0.1</groovyVersion>
             </properties>
             <build>
                 <plugins>
