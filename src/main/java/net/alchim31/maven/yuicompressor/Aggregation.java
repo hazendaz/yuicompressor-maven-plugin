@@ -55,6 +55,12 @@ public class Aggregation {
     private boolean autoExcludeWildcards;
 
     /**
+     * Instantiates a new aggregation.
+     */
+    public Aggregation() {
+    }
+
+    /**
      * Gets the output.
      *
      * @return the output

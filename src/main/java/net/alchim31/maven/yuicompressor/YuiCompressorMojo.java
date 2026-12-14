@@ -128,6 +128,12 @@ public class YuiCompressorMojo extends MojoSupport {
     /** Keep track of updated files for aggregation on incremental builds. */
     private Set<String> incrementalFiles;
 
+    /**
+     * Instantiates a new yui compressor mojo.
+     */
+    public YuiCompressorMojo() {
+    }
+
     @Override
     protected String[] getDefaultIncludes() {
         return new String[] { "**/*.css", "**/*.js" };

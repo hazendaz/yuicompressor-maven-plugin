@@ -33,6 +33,12 @@ class ErrorReporter4MojoTest {
     @Mock
     private BuildContext buildContext;
 
+    /**
+     * Instantiates a new error reporter4 mojo test.
+     */
+    ErrorReporter4MojoTest() {
+    }
+
     // ------------------------------------------------------------------ error
 
     /**

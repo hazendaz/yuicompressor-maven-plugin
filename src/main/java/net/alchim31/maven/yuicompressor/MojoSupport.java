@@ -112,6 +112,12 @@ public abstract class MojoSupport extends AbstractMojo {
     /** The js error reporter. */
     protected ErrorReporter4Mojo jsErrorReporter;
 
+    /**
+     * Instantiates a new mojo support.
+     */
+    public MojoSupport() {
+    }
+
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         if (skip) {

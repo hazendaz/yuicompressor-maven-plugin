@@ -24,6 +24,12 @@ class HelpMojoTest {
     // ---------------------------------------------------------------- helpers
 
     /**
+     * Instantiates a new help mojo test.
+     */
+    HelpMojoTest() {
+    }
+
+    /**
      * Creates a HelpMojo with its fields set via reflection.
      *
      * @param goal

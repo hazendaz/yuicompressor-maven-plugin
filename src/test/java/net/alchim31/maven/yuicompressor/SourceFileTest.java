@@ -29,6 +29,12 @@ class SourceFileTest {
     private Path destRoot;
 
     /**
+     * Instantiates a new source file test.
+     */
+    SourceFileTest() {
+    }
+
+    /**
      * Sets the up.
      *
      * @throws IOException

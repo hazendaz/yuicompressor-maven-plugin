@@ -30,6 +30,12 @@ class JSLintCheckerTest {
     private File tempJsFile;
 
     /**
+     * Instantiates a new js lint checker test.
+     */
+    JSLintCheckerTest() {
+    }
+
+    /**
      * Sets the up.
      *
      * @throws IOException

@@ -20,6 +20,12 @@ public class JSLintMojo extends MojoSupport {
     /** The jslint. */
     private JSLintChecker jslint;
 
+    /**
+     * Instantiates a new js lint mojo.
+     */
+    public JSLintMojo() {
+    }
+
     @Override
     protected String[] getDefaultIncludes() {
         return new String[] { "**/**.js" };

@@ -32,6 +32,12 @@ class JSLintMojoTest {
     File tempDir;
 
     /**
+     * Instantiates a new js lint mojo test.
+     */
+    JSLintMojoTest() {
+    }
+
+    /**
      * Test that executing the JSLintMojo with a valid JS file completes without throwing.
      *
      * @throws Exception

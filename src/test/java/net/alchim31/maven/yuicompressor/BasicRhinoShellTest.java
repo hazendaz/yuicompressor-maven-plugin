@@ -28,6 +28,12 @@ class BasicRhinoShellTest {
     private Path tempFile;
 
     /**
+     * Instantiates a new basic rhino shell test.
+     */
+    BasicRhinoShellTest() {
+    }
+
+    /**
      * Sets the up.
      *
      * @throws Exception

@@ -81,6 +81,12 @@ public class BasicRhinoShell extends ScriptableObject {
     /** The quitting. */
     private boolean quitting;
 
+    /**
+     * Instantiates a new basic rhino shell.
+     */
+    public BasicRhinoShell() {
+    }
+
     @Override
     public String getClassName() {
         return "global";

@@ -37,6 +37,12 @@ class YuiCompressorMojoTest {
     @TempDir
     File tempDir;
 
+    /**
+     * Instantiates a new yui compressor mojo test.
+     */
+    YuiCompressorMojoTest() {
+    }
+
     // ---------------------------------------------------------------- harness-based tests
 
     /**

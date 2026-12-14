@@ -58,6 +58,12 @@ public class AggregationTestCase {
     DefaultBuildContext defaultBuildContext;
 
     /**
+     * Instantiates a new aggregation test case.
+     */
+    public AggregationTestCase() {
+    }
+
+    /**
      * Sets the up.
      *
      * @throws IOException

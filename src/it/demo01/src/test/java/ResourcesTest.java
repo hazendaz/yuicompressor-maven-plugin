@@ -24,6 +24,12 @@ public class ResourcesTest {
     private File outputDir = Path.of("target/classes").toFile();
 
     /**
+     * Instantiates a new resources test.
+     */
+    public ResourcesTest() {
+    }
+
+    /**
      * Test simple resources.
      *
      * @throws IOException the io exception
