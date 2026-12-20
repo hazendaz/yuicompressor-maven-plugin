@@ -56,11 +56,6 @@ public class BasicRhinoShell extends ScriptableObject {
     /** The quitting. */
     private boolean quitting;
 
-    /**
-     * Instantiates a new basic rhino shell.
-     */
-    public BasicRhinoShell() {
-    }
 
     @Override
     public String getClassName() {
@@ -89,8 +84,7 @@ public class BasicRhinoShell extends ScriptableObject {
             cx.initStandardObjects(basicRhinoShell);
 
             // Define some global functions particular to the BasicRhinoShell.
-            // Note
-            // that these functions are not part of ECMA.
+            // Note that these functions are not part of ECMA.
             String[] names = { "print", "quit", "version", "load", "help", "readFile", "warn" };
             basicRhinoShell.defineFunctionProperties(names, BasicRhinoShell.class, ScriptableObject.DONTENUM);
 
@@ -392,6 +386,13 @@ public class BasicRhinoShell extends ScriptableObject {
      */
     private static void p(String s) {
         logger.info(s);
+    }
+
+    /**
+     * Instantiates a new basic rhino shell.
+     */
+    private BasicRhinoShell() {
+        // Utility class - prevent instantiation
     }
 
 }
