@@ -56,6 +56,12 @@ public class BasicRhinoShell extends ScriptableObject {
     /** The quitting. */
     private boolean quitting;
 
+    /**
+     * Instantiates a new basic rhino shell.
+     */
+    protected BasicRhinoShell() {
+        // Tests expect protected here (Utility class - prevent instantiation otherwise)
+    }
 
     @Override
     public String getClassName() {
@@ -386,13 +392,6 @@ public class BasicRhinoShell extends ScriptableObject {
      */
     private static void p(String s) {
         logger.info(s);
-    }
-
-    /**
-     * Instantiates a new basic rhino shell.
-     */
-    private BasicRhinoShell() {
-        // Utility class - prevent instantiation
     }
 
 }
