@@ -172,19 +172,10 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.yahoo.platform.yui</groupId>
+            <groupId>org.codelibs</groupId>
             <artifactId>yuicompressor</artifactId>
-            <version>2.4.8</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>rhino</groupId>
-                    <artifactId>js</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.mozilla</groupId>
-            <artifactId>rhino</artifactId>
+            <version>2.4.11</version>
+            <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.maven</groupId>
@@ -231,6 +222,7 @@
             <groupId>org.codehaus.plexus</groupId>
             <artifactId>plexus-build-api</artifactId>
             <version>1.5.0</version>
+            <scope>compile</scope>
         </dependency>
 
         <dependency>
