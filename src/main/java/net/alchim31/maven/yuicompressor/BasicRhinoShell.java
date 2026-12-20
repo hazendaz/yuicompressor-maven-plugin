@@ -44,6 +44,7 @@ package net.alchim31.maven.yuicompressor;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.Serial;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,6 +74,7 @@ import org.slf4j.LoggerFactory;
 public class BasicRhinoShell extends ScriptableObject {
 
     /** The Constant serial version uid. */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /** The Constant logger. */
