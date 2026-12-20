@@ -30,6 +30,7 @@ import org.mozilla.javascript.Function;
 import org.mozilla.javascript.JavaScriptException;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
+import org.mozilla.javascript.TopLevel;
 import org.mozilla.javascript.WrappedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +57,8 @@ public class BasicRhinoShell extends ScriptableObject {
     /** The quitting. */
     private boolean quitting;
 
+    /** The top level. */
+    private TopLevel scope;
 
     @Override
     public String getClassName() {
@@ -81,12 +84,14 @@ public class BasicRhinoShell extends ScriptableObject {
             // Initialize the standard objects (Object, Function, etc.)
             // This must be done before scripts can be executed.
             BasicRhinoShell basicRhinoShell = new BasicRhinoShell();
-            cx.initStandardObjects(basicRhinoShell);
+            TopLevel topLevel = new TopLevel(basicRhinoShell);
+            basicRhinoShell.scope = topLevel;
+            cx.initStandardObjects(topLevel);
 
             // Define some global functions particular to the BasicRhinoShell.
             // Note that these functions are not part of ECMA.
             String[] names = { "print", "quit", "version", "load", "help", "readFile", "warn" };
-            basicRhinoShell.defineFunctionProperties(names, BasicRhinoShell.class, ScriptableObject.DONTENUM);
+            basicRhinoShell.defineFunctionProperties(topLevel, names, BasicRhinoShell.class, ScriptableObject.DONTENUM);
 
             args = processOptions(cx, args);
 
@@ -301,7 +306,8 @@ public class BasicRhinoShell extends ScriptableObject {
      *            the fun obj
      */
     public static void load(Context cx, Scriptable thisObj, Object[] args, Function funObj) {
-        BasicRhinoShell basicRhinoShell = (BasicRhinoShell) getTopLevelScope(thisObj);
+        BasicRhinoShell basicRhinoShell = (BasicRhinoShell) getTopLevelScope(funObj.getDeclarationScope())
+                .getGlobalThis();
         for (Object element : args) {
             basicRhinoShell.processSource(cx, Context.toString(element));
         }
