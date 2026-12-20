@@ -69,7 +69,7 @@ import org.slf4j.LoggerFactory;
  * <p>
  * Based on Rhino.
  *
- * @see <a href="http://lxr.mozilla.org/mozilla/source/js/rhino/examples/BasicRhinoShell.java">Basic Rhino Shell</a>
+ * @see <a href="https://github.com/mozilla/rhino/blob/master/examples/src/main/java/Shell.java">Basic Rhino Shell</a>
  */
 public class BasicRhinoShell extends ScriptableObject {
 
