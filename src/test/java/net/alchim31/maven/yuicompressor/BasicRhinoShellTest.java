@@ -259,7 +259,7 @@ class BasicRhinoShellTest {
         final var funObj = Mockito.mock(Function.class);
         final var oldVersion = BasicRhinoShell.version(cx, scope, new Object[0], funObj);
         BasicRhinoShell.version(cx, scope, args, funObj);
-        Assertions.assertEquals(0.0, oldVersion);
+        Assertions.assertEquals((double) Context.VERSION_ES6, oldVersion);
         Assertions.assertEquals(170, cx.getLanguageVersion());
         Context.exit();
     }
