@@ -159,7 +159,7 @@ public abstract class MojoSupport extends AbstractMojo {
             throw new MojoExecutionException("wrap: " + e.getMessage(), e);
         }
 
-        getLog().info(String.format("nb warnings: %d, nb errors: %d", jsErrorReporter.getWarningCnt(),
+        getLog().info("nb warnings: %d, nb errors: %d".formatted(jsErrorReporter.getWarningCnt(),
                 jsErrorReporter.getErrorCnt()));
         if (failOnWarning && jsErrorReporter.getWarningCnt() > 0) {
             throw new MojoFailureException("warnings on " + this.getClass().getSimpleName() + "=> failure ! (see log)");
