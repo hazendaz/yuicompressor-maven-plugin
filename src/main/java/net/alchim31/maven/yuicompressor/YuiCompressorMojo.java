@@ -153,7 +153,7 @@ public class YuiCompressorMojo extends MojoSupport {
     @Override
     protected void afterProcess() throws IOException {
         if (statistics && inSizeTotal > 0) {
-            getLog().info(String.format("total input (%db) -> output (%db)[%d%%]", inSizeTotal, outSizeTotal,
+            getLog().info("total input (%db) -> output (%db)[%d%%]".formatted(inSizeTotal, outSizeTotal,
                     outSizeTotal * 100 / inSizeTotal));
         }
 
@@ -182,14 +182,14 @@ public class YuiCompressorMojo extends MojoSupport {
             File gzipped = gzipIfRequested(aggregation.getOutput());
             if (statistics) {
                 if (gzipped != null) {
-                    getLog().info(String.format("%s (%db) -> %s (%db)[%d%%]", aggregation.getOutput().getName(),
+                    getLog().info("%s (%db) -> %s (%db)[%d%%]".formatted(aggregation.getOutput().getName(),
                             aggregation.getOutput().length(), gzipped.getName(), gzipped.length(),
                             ratioOfSize(aggregation.getOutput(), gzipped)));
                 } else if (aggregation.getOutput().exists()) {
-                    getLog().info(String.format("%s (%db)", aggregation.getOutput().getName(),
-                            aggregation.getOutput().length()));
+                    getLog().info(
+                            "%s (%db)".formatted(aggregation.getOutput().getName(), aggregation.getOutput().length()));
                 } else {
-                    getLog().warn(String.format("%s not created", aggregation.getOutput().getName()));
+                    getLog().warn("%s not created".formatted(aggregation.getOutput().getName()));
                 }
             }
         }
@@ -284,17 +284,16 @@ public class YuiCompressorMojo extends MojoSupport {
 
             String fileStatistics;
             if (outputIgnored) {
-                fileStatistics = String.format(
-                        "%s (%db) -> %s (%db)[compressed output discarded (exceeded input size)]", inFile.getName(),
-                        inFile.length(), outFile.getName(), outFile.length());
+                fileStatistics = "%s (%db) -> %s (%db)[compressed output discarded (exceeded input size)]"
+                        .formatted(inFile.getName(), inFile.length(), outFile.getName(), outFile.length());
             } else {
-                fileStatistics = String.format("%s (%db) -> %s (%db)[%d%%]", inFile.getName(), inFile.length(),
+                fileStatistics = "%s (%db) -> %s (%db)[%d%%]".formatted(inFile.getName(), inFile.length(),
                         outFile.getName(), outFile.length(), ratioOfSize(inFile, outFile));
             }
 
             if (gzipped != null) {
-                fileStatistics = fileStatistics + String.format(" -> %s (%db)[%d%%]", gzipped.getName(),
-                        gzipped.length(), ratioOfSize(inFile, gzipped));
+                fileStatistics = fileStatistics + " -> %s (%db)[%d%%]".formatted(gzipped.getName(), gzipped.length(),
+                        ratioOfSize(inFile, gzipped));
             }
             getLog().info(fileStatistics);
         }
@@ -338,7 +337,7 @@ public class YuiCompressorMojo extends MojoSupport {
             return null;
         }
         File gzipped = file.toPath().resolveSibling(file.getName() + ".gz").toFile();
-        getLog().debug(String.format("create gzip version : %s", gzipped.getName()));
+        getLog().debug("create gzip version : %s".formatted(gzipped.getName()));
         try (InputStream in = Files.newInputStream(file.toPath());
                 GZIPOutputStream out = new GZIPOutputStream(buildContext.newFileOutputStream(gzipped)) {
                     {
