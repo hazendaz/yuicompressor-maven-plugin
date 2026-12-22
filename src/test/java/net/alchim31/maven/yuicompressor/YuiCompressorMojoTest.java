@@ -73,6 +73,35 @@ class YuiCompressorMojoTest {
         Assertions.assertEquals("-min", suffix, "suffix should be '-min' (default)");
     }
 
+    /**
+     * Execute an injected mojo against a temporary project tree so descriptor injection, Maven services, and the
+     * compressor work together through the plugin testing harness.
+     *
+     * @param mojo
+     *            the mojo instance injected by {@link MojoExtension}
+     *
+     * @throws Exception
+     *             if test setup or execution fails
+     */
+    @Test
+    @InjectMojo(goal = "compress", pom = "src/test/resources/unit/compress-basic-test/pom.xml")
+    void testMojoInjectedByHarness_executesConfiguredProject(YuiCompressorMojo mojo) throws Exception {
+        File source = tempDir.toPath().resolve("harness-source").toFile();
+        Files.createDirectories(source.toPath());
+        Files.writeString(source.toPath().resolve("harness.js"), "function harnessFunction(value) { return value; }");
+        File output = tempDir.toPath().resolve("harness-output").toFile();
+
+        MojoExtension.setVariableValueToObject(mojo, "sourceDirectory", source);
+        MojoExtension.setVariableValueToObject(mojo, "outputDirectory", output);
+        MojoExtension.setVariableValueToObject(mojo, "excludeResources", true);
+        MojoExtension.setVariableValueToObject(mojo, "excludeWarSourceDirectory", true);
+
+        mojo.execute();
+
+        Assertions.assertTrue(output.toPath().resolve("harness-min.js").toFile().isFile(),
+                "Harness injected mojo should compress the configured source file");
+    }
+
     // ---------------------------------------------------------------- ratioOfSize
 
     /**
