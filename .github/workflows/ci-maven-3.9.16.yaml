@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  maven-sha512: 7eda14fa057d673a8866affeecb4296d2f50c2acb91b6a46e8ac993446ebe4d7236d70f418bd4eb5f344dc86ef403bb6d2bb3f02ca4da9261ba3657fd3a12753
+  maven-sha512: ed41650d42485cfc243fad22158caf9cbb5dc408ce7a09ddb94dd42a019de929ca43065bfa450612cf12bf78b5cafa3884b96c090de326ff590448c933454af3
   maven-version: 3.9.16
 
 jobs:
