@@ -6,7 +6,10 @@
  */
 package net.alchim31.maven.yuicompressor;
 
+import com.yahoo.platform.yui.compressor.CssCompressor;
+
 import java.io.File;
+import java.io.Writer;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,6 +25,7 @@ import org.codehaus.plexus.build.DefaultBuildContext;
 import org.codehaus.plexus.build.connect.BuildConnection;
 import org.codehaus.plexus.build.messages.MessageBuilder;
 import org.codehaus.plexus.build.messages.Messages;
+import org.codehaus.plexus.util.Scanner;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -686,6 +690,83 @@ class YuiCompressorMojoTest {
 
         Assertions.assertTrue(outputDir.toPath().resolve("app-min.js").toFile().exists(),
                 "Output should exist with disableOptimizations=true");
+    }
+
+    @Test
+    void testMojoExecute_incrementalBuildWithoutDelta_skipsOutput() throws Exception {
+        File input = directoryWithFile("incremental-no-delta", "app.js", "var value = 1;");
+        File output = tempDir.toPath().resolve("incremental-no-delta-output").toFile();
+        YuiCompressorMojo mojo = createAndConfigureMojo(input, output);
+        setIncremental(mojo, false);
+
+        mojo.execute();
+
+        Assertions.assertFalse(output.toPath().resolve("app-min.js").toFile().exists());
+    }
+
+    @Test
+    void testMojoExecute_incrementalBuildWithDelta_compressesAndTracksOutput() throws Exception {
+        File input = directoryWithFile("incremental-delta", "app.js", "var value = 1;");
+        File output = tempDir.toPath().resolve("incremental-delta-output").toFile();
+        YuiCompressorMojo mojo = createAndConfigureMojo(input, output);
+        setIncremental(mojo, true);
+
+        mojo.execute();
+
+        Assertions.assertTrue(output.toPath().resolve("app-min.js").toFile().isFile());
+    }
+
+    @Test
+    void testMojoExecute_invalidCss_wrapsCompressorError() throws Exception {
+        File input = directoryWithFile("invalid-css", "style.css", "body { color: red; }");
+        YuiCompressorMojo mojo = createAndConfigureMojo(input, tempDir.toPath().resolve("invalid-css-output").toFile());
+
+        try (var mocked = Mockito.mockConstruction(CssCompressor.class,
+                (compressor, context) -> Mockito.doThrow(new IllegalArgumentException("unexpected token"))
+                        .when(compressor).compress(ArgumentMatchers.any(Writer.class), ArgumentMatchers.anyInt()))) {
+            org.apache.maven.plugin.MojoExecutionException error = Assertions
+                    .assertThrows(org.apache.maven.plugin.MojoExecutionException.class, mojo::execute);
+            Assertions.assertTrue(error.getCause().getMessage().contains("Unexpected characters found in CSS file"));
+        }
+    }
+
+    @Test
+    void testMojoExecute_aggregationAfterCompression_createsCombinedOutput() throws Exception {
+        File input = directoryWithFile("aggregate", "first.js", "var first = 1;");
+        Files.writeString(input.toPath().resolve("second.js"), "var second = 2;");
+        File output = tempDir.toPath().resolve("aggregate-output").toFile();
+        Aggregation aggregation = new Aggregation();
+        aggregation.setOutput(output.toPath().resolve("bundle.js").toFile());
+        aggregation.setIncludes(new String[] { "first-min.js", "second-min.js" });
+        YuiCompressorMojo mojo = createAndConfigureMojo(input, output);
+        MojoExtension.setVariableValueToObject(mojo, "aggregations", new Aggregation[] { aggregation });
+        MojoExtension.setVariableValueToObject(mojo, "statistics", true);
+        MojoExtension.setVariableValueToObject(mojo, "gzip", true);
+
+        mojo.execute();
+
+        Assertions.assertTrue(aggregation.getOutput().isFile());
+        Assertions.assertTrue(output.toPath().resolve("bundle.js.gz").toFile().isFile());
+    }
+
+    private File directoryWithFile(String directory, String fileName, String content) throws Exception {
+        File result = tempDir.toPath().resolve(directory).toFile();
+        Files.createDirectories(result.toPath());
+        Files.writeString(result.toPath().resolve(fileName), content);
+        return result;
+    }
+
+    private void setIncremental(YuiCompressorMojo mojo, boolean hasDelta) throws Exception {
+        BuildContext legacy = Mockito.mock(BuildContext.class);
+        Mockito.when(legacy.isIncremental()).thenReturn(true);
+        Mockito.when(legacy.hasDelta(ArgumentMatchers.any(File.class))).thenReturn(hasDelta);
+        Scanner scanner = Mockito.mock(Scanner.class);
+        Mockito.when(legacy.newScanner(ArgumentMatchers.any(File.class))).thenReturn(scanner);
+        Mockito.when(scanner.getIncludedFiles()).thenReturn(new String[] { "app.js" });
+        Mockito.lenient().when(legacy.newFileOutputStream(ArgumentMatchers.any(File.class)))
+                .thenAnswer(inv -> Files.newOutputStream(((File) inv.getArgument(0)).toPath()));
+        MojoExtension.setVariableValueToObject(mojo, "buildContext", new DefaultBuildContext(legacy,
+                Mockito.mock(BuildConnection.class), Mockito.mock(LegacySupport.class)));
     }
 
     // ----------------------------------------------------------- helper methods
