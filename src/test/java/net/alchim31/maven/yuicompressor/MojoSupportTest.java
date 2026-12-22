@@ -24,11 +24,27 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
 import org.sonatype.plexus.build.incremental.BuildContext;
 
+/**
+ * The Class MojoSupportTest.
+ */
 class MojoSupportTest {
 
+    /** The dir. */
     @TempDir
     File dir;
 
+    /**
+     * Instantiates a new mojo support test.
+     */
+    MojoSupportTest() {
+    }
+
+    /**
+     * Execute skips all work when configured to skip.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void executeSkipsAllWorkWhenConfiguredToSkip() throws Exception {
         TestMojo mojo = configuredMojo();
@@ -37,6 +53,12 @@ class MojoSupportTest {
         Assertions.assertEquals(0, mojo.processed);
     }
 
+    /**
+     * Execute processes source resources and webapp.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void executeProcessesSourceResourcesAndWebapp() throws Exception {
         File source = directory("source", "a.js");
@@ -56,6 +78,12 @@ class MojoSupportTest {
         Assertions.assertEquals(3, mojo.processed);
     }
 
+    /**
+     * Execute fails on warnings when requested.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void executeFailsOnWarningsWhenRequested() throws Exception {
         TestMojo mojo = configuredMojo();
@@ -66,6 +94,12 @@ class MojoSupportTest {
         Assertions.assertTrue(mojo.jswarn);
     }
 
+    /**
+     * Execute wraps processing exceptions.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void executeWrapsProcessingExceptions() throws Exception {
         TestMojo mojo = configuredMojo();
@@ -73,6 +107,53 @@ class MojoSupportTest {
         Assertions.assertThrows(MojoExecutionException.class, mojo::execute);
     }
 
+    /**
+     * Execute reports existing directory with no matching files.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void executeReportsExistingDirectoryWithNoMatchingFiles() throws Exception {
+        TestMojo mojo = configuredMojo();
+        File source = dir.toPath().resolve("empty-source").toFile();
+        Files.createDirectories(source.toPath());
+        set(mojo, "sourceDirectory", source);
+
+        Assertions.assertDoesNotThrow(mojo::execute);
+        Assertions.assertEquals(0, mojo.processed);
+    }
+
+    /**
+     * Execute wraps failure when destination is null.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void executeWrapsFailureWhenDestinationIsNull() throws Exception {
+        TestMojo mojo = configuredMojo();
+        File source = directory("null-destination", "a.js");
+        set(mojo, "sourceDirectory", source);
+        set(mojo, "outputDirectory", null);
+
+        MojoExecutionException error = Assertions.assertThrows(MojoExecutionException.class, mojo::execute);
+        Assertions.assertInstanceOf(MojoFailureException.class, error.getCause());
+    }
+
+    /**
+     * Directory.
+     *
+     * @param name
+     *            the name
+     * @param fileName
+     *            the file name
+     *
+     * @return the file
+     *
+     * @throws Exception
+     *             the exception
+     */
     private File directory(String name, String fileName) throws Exception {
         File result = dir.toPath().resolve(name).toFile();
         Files.createDirectories(result.toPath());
@@ -80,6 +161,14 @@ class MojoSupportTest {
         return result;
     }
 
+    /**
+     * Configured mojo.
+     *
+     * @return the test mojo
+     *
+     * @throws Exception
+     *             the exception
+     */
     private TestMojo configuredMojo() throws Exception {
         TestMojo mojo = new TestMojo();
         BuildContext legacyContext = Mockito.mock(BuildContext.class);
@@ -100,6 +189,19 @@ class MojoSupportTest {
         return mojo;
     }
 
+    /**
+     * Set.
+     *
+     * @param target
+     *            the target
+     * @param name
+     *            the name
+     * @param value
+     *            the value
+     *
+     * @throws Exception
+     *             the exception
+     */
     private static void set(Object target, String name, Object value) throws Exception {
         Class<?> type = target.getClass();
         while (type != null) {
@@ -115,10 +217,22 @@ class MojoSupportTest {
         throw new NoSuchFieldException(name);
     }
 
+    /**
+     * The Class TestMojo.
+     */
     private static class TestMojo extends MojoSupport {
+        /** The processed. */
         private int processed;
+        /** The warning. */
         private boolean warning;
+        /** The fail. */
         private boolean fail;
+
+        /**
+         * Instantiates a new test mojo.
+         */
+        private TestMojo() {
+        }
 
         @Override
         protected String[] getDefaultIncludes() {

@@ -373,6 +373,44 @@ class YuiCompressorMojoTest {
     }
 
     /**
+     * Test mojo execute already minified css file is skipped.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void testMojoExecute_alreadyMinifiedCssFile_isSkipped() throws Exception {
+        File webapp = directoryWithFile("webapp-skipmin-css", "theme-min.css", "a{color:red}");
+        File output = tempDir.toPath().resolve("output-skipmin-css").toFile();
+        YuiCompressorMojo mojo = createAndConfigureMojo(webapp, output);
+
+        mojo.execute();
+
+        Assertions.assertFalse(output.toPath().resolve("theme-min-min.css").toFile().exists());
+    }
+
+    /**
+     * Test mojo execute newer output is skipped unless forced.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void testMojoExecute_newerOutputIsSkippedUnlessForced() throws Exception {
+        File webapp = directoryWithFile("webapp-newer", "app.js", "var original = true;");
+        File output = tempDir.toPath().resolve("output-newer").toFile();
+        Files.createDirectories(output.toPath());
+        File existing = output.toPath().resolve("app-min.js").toFile();
+        Files.writeString(existing.toPath(), "newer output");
+        existing.setLastModified(System.currentTimeMillis() + 10_000);
+        YuiCompressorMojo mojo = createAndConfigureMojo(webapp, output);
+
+        mojo.execute();
+
+        Assertions.assertEquals("newer output", Files.readString(existing.toPath(), StandardCharsets.UTF_8));
+    }
+
+    /**
      * Test that statistics logging does not throw an exception when files are processed.
      *
      * @throws Exception
@@ -528,20 +566,23 @@ class YuiCompressorMojoTest {
     void testMojoExecute_useSmallestFile_keepOriginalWhenCompressedIsLarger() throws Exception {
         final File webappDir = tempDir.toPath().resolve("webapp-smallest").toFile();
         webappDir.mkdirs();
-        // Very short content that may not compress well
+        // Seed an older, larger output and force compression to cover the branch that preserves the input.
         final File jsFile = webappDir.toPath().resolve("tiny.js").toFile();
-        Files.write(jsFile.toPath(), "var x=1;".getBytes(StandardCharsets.UTF_8));
+        Files.writeString(jsFile.toPath(), "1", StandardCharsets.UTF_8);
 
         final File outputDir = tempDir.toPath().resolve("output-smallest").toFile();
         outputDir.mkdirs();
+        final File outputFile = outputDir.toPath().resolve("tiny-min.js").toFile();
+        Files.writeString(outputFile.toPath(), "existing output that is larger than the input", StandardCharsets.UTF_8);
 
         final var mojo = createAndConfigureMojo(webappDir, outputDir);
         MojoExtension.setVariableValueToObject(mojo, "useSmallestFile", true);
+        MojoExtension.setVariableValueToObject(mojo, "force", true);
         mojo.execute();
 
-        // Output file should exist either way
-        final File outputFile = outputDir.toPath().resolve("tiny-min.js").toFile();
         Assertions.assertTrue(outputFile.exists(), "Output file should exist with useSmallestFile=true");
+        Assertions.assertEquals("1", Files.readString(outputFile.toPath(), StandardCharsets.UTF_8),
+                "The original should replace a larger existing output when useSmallestFile is enabled");
     }
 
     // ------------------------------------------------------- resources processing
@@ -692,6 +733,12 @@ class YuiCompressorMojoTest {
                 "Output should exist with disableOptimizations=true");
     }
 
+    /**
+     * Test mojo execute incremental build without delta skips output.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testMojoExecute_incrementalBuildWithoutDelta_skipsOutput() throws Exception {
         File input = directoryWithFile("incremental-no-delta", "app.js", "var value = 1;");
@@ -704,6 +751,12 @@ class YuiCompressorMojoTest {
         Assertions.assertFalse(output.toPath().resolve("app-min.js").toFile().exists());
     }
 
+    /**
+     * Test mojo execute incremental build with delta compresses and tracks output.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testMojoExecute_incrementalBuildWithDelta_compressesAndTracksOutput() throws Exception {
         File input = directoryWithFile("incremental-delta", "app.js", "var value = 1;");
@@ -716,6 +769,12 @@ class YuiCompressorMojoTest {
         Assertions.assertTrue(output.toPath().resolve("app-min.js").toFile().isFile());
     }
 
+    /**
+     * Test mojo execute invalid css wraps compressor error.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testMojoExecute_invalidCss_wrapsCompressorError() throws Exception {
         File input = directoryWithFile("invalid-css", "style.css", "body { color: red; }");
@@ -730,6 +789,12 @@ class YuiCompressorMojoTest {
         }
     }
 
+    /**
+     * Test mojo execute aggregation after compression creates combined output.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testMojoExecute_aggregationAfterCompression_createsCombinedOutput() throws Exception {
         File input = directoryWithFile("aggregate", "first.js", "var first = 1;");
@@ -749,6 +814,72 @@ class YuiCompressorMojoTest {
         Assertions.assertTrue(output.toPath().resolve("bundle.js.gz").toFile().isFile());
     }
 
+    /**
+     * Test mojo execute pre process aggregation runs before compression.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void testMojoExecute_preProcessAggregation_runsBeforeCompression() throws Exception {
+        File input = directoryWithFile("pre-aggregate", "first.js", "var first = 1;");
+        Files.writeString(input.toPath().resolve("second.js"), "var second = 2;");
+        File output = tempDir.toPath().resolve("pre-aggregate-output").toFile();
+        Aggregation aggregation = new Aggregation();
+        aggregation.setOutput(input.toPath().resolve("bundle.js").toFile());
+        aggregation.setIncludes(new String[] { "first.js", "second.js" });
+        YuiCompressorMojo mojo = createAndConfigureMojo(input, output);
+        MojoExtension.setVariableValueToObject(mojo, "aggregations", new Aggregation[] { aggregation });
+        MojoExtension.setVariableValueToObject(mojo, "preProcessAggregates", true);
+
+        mojo.execute();
+
+        Assertions.assertTrue(aggregation.getOutput().isFile());
+        Assertions.assertTrue(output.toPath().resolve("bundle-min.js").toFile().isFile());
+        Assertions.assertFalse(output.toPath().resolve("bundle.js").toFile().exists());
+    }
+
+    /**
+     * Test mojo execute aggregation statistics covers created and missing outputs.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void testMojoExecute_aggregationStatisticsCoversCreatedAndMissingOutputs() throws Exception {
+        File input = directoryWithFile("aggregate-statistics", "source.js", "var source = 1;");
+        File output = tempDir.toPath().resolve("aggregate-statistics-output").toFile();
+        Aggregation created = new Aggregation();
+        created.setOutput(output.toPath().resolve("created.js").toFile());
+        created.setIncludes(new String[] { "source-min.js" });
+        Aggregation missing = new Aggregation();
+        missing.setOutput(output.toPath().resolve("missing.js").toFile());
+        missing.setIncludes(new String[0]);
+        YuiCompressorMojo mojo = createAndConfigureMojo(input, output);
+        MojoExtension.setVariableValueToObject(mojo, "aggregations", new Aggregation[] { created, missing });
+        MojoExtension.setVariableValueToObject(mojo, "statistics", true);
+
+        mojo.execute();
+
+        Assertions.assertTrue(created.getOutput().isFile());
+        Assertions.assertFalse(missing.getOutput().exists());
+    }
+
+    /**
+     * Directory with file.
+     *
+     * @param directory
+     *            the directory
+     * @param fileName
+     *            the file name
+     * @param content
+     *            the content
+     *
+     * @return the file
+     *
+     * @throws Exception
+     *             the exception
+     */
     private File directoryWithFile(String directory, String fileName, String content) throws Exception {
         File result = tempDir.toPath().resolve(directory).toFile();
         Files.createDirectories(result.toPath());
@@ -756,6 +887,17 @@ class YuiCompressorMojoTest {
         return result;
     }
 
+    /**
+     * Set incremental.
+     *
+     * @param mojo
+     *            the mojo
+     * @param hasDelta
+     *            the has delta
+     *
+     * @throws Exception
+     *             the exception
+     */
     private void setIncremental(YuiCompressorMojo mojo, boolean hasDelta) throws Exception {
         BuildContext legacy = Mockito.mock(BuildContext.class);
         Mockito.when(legacy.isIncremental()).thenReturn(true);

@@ -6,6 +6,8 @@
  */
 package net.alchim31.maven.yuicompressor;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -78,7 +80,19 @@ class BasicRhinoShellTest {
     @Test
     void testReadFileThrowsRuntimeException() {
         final var shell = new BasicRhinoShell();
-        Assertions.assertThrows(RuntimeException.class, () -> shell.readFile("nonexistent.js"));
+        RuntimeException error = Assertions.assertThrows(RuntimeException.class,
+                () -> shell.readFile("nonexistent.js"));
+        Assertions.assertTrue(error.getMessage().startsWith("wrap:"));
+    }
+
+    /**
+     * Test read file rethrows invalid path exception.
+     */
+    @Test
+    void testReadFileRethrowsInvalidPathException() {
+        final var shell = new BasicRhinoShell();
+        Assertions.assertThrows(java.nio.file.InvalidPathException.class,
+                () -> shell.readFile("bad" + (char) 0 + "path.js"));
     }
 
     /**
@@ -184,6 +198,44 @@ class BasicRhinoShellTest {
         final var reporter = Mockito.mock(org.mozilla.javascript.ErrorReporter.class);
         Assertions.assertDoesNotThrow(() -> BasicRhinoShell.exec(new String[] { this.tempFile.toString() }, reporter),
                 "exec() with a print() call should not throw");
+    }
+
+    /**
+     * Test exec interactive mode reads input and honors quit.
+     */
+    @Test
+    void testExec_interactiveModeReadsInputAndHonorsQuit() {
+        InputStream originalIn = System.in;
+        try {
+            System.setIn(new ByteArrayInputStream("print('interactive'); quit();\n".getBytes(StandardCharsets.UTF_8)));
+            final var reporter = Mockito.mock(org.mozilla.javascript.ErrorReporter.class);
+            Assertions.assertDoesNotThrow(() -> BasicRhinoShell.exec(new String[0], reporter));
+        } finally {
+            System.setIn(originalIn);
+        }
+    }
+
+    /**
+     * Test exec script exception is reported without escaping.
+     *
+     * @throws Exception
+     *             the exception
+     */
+    @Test
+    void testExec_scriptExceptionIsReportedWithoutEscaping() throws Exception {
+        Files.writeString(this.tempFile, "throw new Error('expected');", StandardCharsets.UTF_8);
+        final var reporter = Mockito.mock(org.mozilla.javascript.ErrorReporter.class);
+        Assertions.assertDoesNotThrow(() -> BasicRhinoShell.exec(new String[] { this.tempFile.toString() }, reporter));
+    }
+
+    /**
+     * Test exec missing script is logged without escaping.
+     */
+    @Test
+    void testExec_missingScriptIsLoggedWithoutEscaping() {
+        final var reporter = Mockito.mock(org.mozilla.javascript.ErrorReporter.class);
+        Assertions.assertDoesNotThrow(() -> BasicRhinoShell
+                .exec(new String[] { this.tempFile.resolveSibling("missing-script.js").toString() }, reporter));
     }
 
     /**
