@@ -102,7 +102,7 @@
 
     <issueManagement>
         <system>github</system>
-        <url>https://github.com/hazendaz/yuicompressor-maven-plugin/issues/</url>
+        <url>https://github.com/hazendaz/yuicompressor-maven-plugin/issues</url>
     </issueManagement>
     <ciManagement>
         <system>Github</system>
