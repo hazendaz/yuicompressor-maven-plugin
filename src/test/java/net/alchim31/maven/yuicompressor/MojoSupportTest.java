@@ -47,10 +47,10 @@ class MojoSupportTest {
         r.setTargetPath("assets");
         TestMojo mojo = configuredMojo();
         set(mojo, "sourceDirectory", source);
-        set(mojo, "outputDirectory", new File(dir, "classes"));
+        set(mojo, "outputDirectory", dir.toPath().resolve("classes").toFile());
         set(mojo, "resources", List.of(r));
         set(mojo, "warSourceDirectory", webapp);
-        set(mojo, "webappDirectory", new File(dir, "webapp-out"));
+        set(mojo, "webappDirectory", dir.toPath().resolve("webapp-out").toFile());
         set(mojo, "excludeWarSourceDirectory", false);
         mojo.execute();
         Assertions.assertEquals(3, mojo.processed);
@@ -74,7 +74,7 @@ class MojoSupportTest {
     }
 
     private File directory(String name, String fileName) throws Exception {
-        File result = new File(dir, name);
+        File result = dir.toPath().resolve(name).toFile();
         Files.createDirectories(result.toPath());
         Files.writeString(result.toPath().resolve(fileName), "content");
         return result;
@@ -92,8 +92,8 @@ class MojoSupportTest {
         Mockito.when(builder.line(Mockito.anyInt())).thenReturn(builder);
         Mockito.when(builder.column(Mockito.anyInt())).thenReturn(builder);
         set(mojo, "messages", messages);
-        set(mojo, "sourceDirectory", new File(dir, "absent-source"));
-        set(mojo, "outputDirectory", new File(dir, "classes"));
+        set(mojo, "sourceDirectory", dir.toPath().resolve("absent-source").toFile());
+        set(mojo, "outputDirectory", dir.toPath().resolve("classes").toFile());
         set(mojo, "resources", List.of());
         set(mojo, "excludeResources", false);
         set(mojo, "excludeWarSourceDirectory", true);
