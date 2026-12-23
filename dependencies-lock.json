@@ -371,11 +371,19 @@
   }, {
     "groupId" : "org.codehaus.plexus",
     "artifactId" : "plexus-utils",
-    "version" : "3.7.0",
+    "version" : "4.3.0",
     "scope" : "compile",
     "type" : "jar",
     "optional" : false,
-    "integrity" : "sha512:CglWyxAYyWnCt85HbkxV8aSw4qM2YoqX4yrk1DnOBgixPPuGbajnStt9H6SDmpf1SsNPLQdihetwA8tsGpjrcQ=="
+    "integrity" : "sha512:+cpHgiBAofIjtaFHvXCQjpVyleHnW8KW7VaUtunXqdADso/diB3Kqfl3kcdRK6/B4pwr2TGj0hcDXgLWYBwTOw=="
+  }, {
+    "groupId" : "org.codehaus.plexus",
+    "artifactId" : "plexus-xml",
+    "version" : "3.1.2",
+    "scope" : "test",
+    "type" : "jar",
+    "optional" : false,
+    "integrity" : "sha512:XHwLX0RiYMPIyB1L0CYZYvf6WO7PBWy+CZCwrL+lFPrfLE91f4qiH09xzJqqHgBPgAuPdjYivkgU0eZ2GumdmQ=="
   }, {
     "groupId" : "org.codelibs",
     "artifactId" : "yuicompressor",
