@@ -11,18 +11,15 @@ import java.nio.file.Files;
 import java.util.List;
 
 import org.apache.maven.model.Resource;
-import org.apache.maven.plugin.LegacySupport;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
-import org.codehaus.plexus.build.DefaultBuildContext;
-import org.codehaus.plexus.build.connect.BuildConnection;
+import org.codehaus.plexus.build.BuildContext;
 import org.codehaus.plexus.build.messages.MessageBuilder;
 import org.codehaus.plexus.build.messages.Messages;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
-import org.sonatype.plexus.build.incremental.BuildContext;
 
 /**
  * The Class MojoSupportTest.
@@ -171,10 +168,9 @@ class MojoSupportTest {
      */
     private TestMojo configuredMojo() throws Exception {
         TestMojo mojo = new TestMojo();
-        BuildContext legacyContext = Mockito.mock(BuildContext.class);
-        Mockito.when(legacyContext.isIncremental()).thenReturn(false);
-        set(mojo, "buildContext", new DefaultBuildContext(legacyContext, Mockito.mock(BuildConnection.class),
-                Mockito.mock(LegacySupport.class)));
+        BuildContext buildContext = Mockito.mock(BuildContext.class);
+        Mockito.when(buildContext.isIncremental()).thenReturn(false);
+        set(mojo, "buildContext", buildContext);
         Messages messages = Mockito.mock(Messages.class);
         MessageBuilder builder = Mockito.mock(MessageBuilder.class);
         Mockito.when(messages.warning(Mockito.any(java.nio.file.Path.class))).thenReturn(builder);

@@ -20,9 +20,7 @@ import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoExtension;
 import org.apache.maven.api.plugin.testing.MojoTest;
 import org.apache.maven.model.Resource;
-import org.apache.maven.plugin.LegacySupport;
-import org.codehaus.plexus.build.DefaultBuildContext;
-import org.codehaus.plexus.build.connect.BuildConnection;
+import org.codehaus.plexus.build.BuildContext;
 import org.codehaus.plexus.build.messages.MessageBuilder;
 import org.codehaus.plexus.build.messages.Messages;
 import org.codehaus.plexus.util.Scanner;
@@ -31,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
-import org.sonatype.plexus.build.incremental.BuildContext;
 
 /**
  * Tests for {@link YuiCompressorMojo} using the maven-plugin-testing-harness 3.5.1 JUnit 5 extension
@@ -899,16 +896,15 @@ class YuiCompressorMojoTest {
      *             the exception
      */
     private void setIncremental(YuiCompressorMojo mojo, boolean hasDelta) throws Exception {
-        BuildContext legacy = Mockito.mock(BuildContext.class);
-        Mockito.when(legacy.isIncremental()).thenReturn(true);
-        Mockito.when(legacy.hasDelta(ArgumentMatchers.any(File.class))).thenReturn(hasDelta);
+        BuildContext buildContext = Mockito.mock(BuildContext.class);
+        Mockito.when(buildContext.isIncremental()).thenReturn(true);
+        Mockito.when(buildContext.hasDelta(ArgumentMatchers.any(File.class))).thenReturn(hasDelta);
         Scanner scanner = Mockito.mock(Scanner.class);
-        Mockito.when(legacy.newScanner(ArgumentMatchers.any(File.class))).thenReturn(scanner);
+        Mockito.when(buildContext.newScanner(ArgumentMatchers.any(File.class))).thenReturn(scanner);
         Mockito.when(scanner.getIncludedFiles()).thenReturn(new String[] { "app.js" });
-        Mockito.lenient().when(legacy.newFileOutputStream(ArgumentMatchers.any(File.class)))
+        Mockito.lenient().when(buildContext.newFileOutputStream(ArgumentMatchers.any(File.class)))
                 .thenAnswer(inv -> Files.newOutputStream(((File) inv.getArgument(0)).toPath()));
-        MojoExtension.setVariableValueToObject(mojo, "buildContext", new DefaultBuildContext(legacy,
-                Mockito.mock(BuildConnection.class), Mockito.mock(LegacySupport.class)));
+        MojoExtension.setVariableValueToObject(mojo, "buildContext", buildContext);
     }
 
     // ----------------------------------------------------------- helper methods
@@ -928,7 +924,7 @@ class YuiCompressorMojoTest {
      */
     private YuiCompressorMojo createAndConfigureMojo(File warSourceDirectory, File webappDirectory) throws Exception {
         final var mojo = new YuiCompressorMojo();
-        final var buildContext = buildDefaultBuildContext();
+        final var buildContext = mockBuildContext();
         MojoExtension.setVariableValueToObject(mojo, "buildContext", buildContext);
         MojoExtension.setVariableValueToObject(mojo, "messages", buildMessages());
         MojoExtension.setVariableValueToObject(mojo, "encoding", "UTF-8");
@@ -969,7 +965,7 @@ class YuiCompressorMojoTest {
      */
     private YuiCompressorMojo createMojoWithBuildContext() throws Exception {
         final var mojo = new YuiCompressorMojo();
-        MojoExtension.setVariableValueToObject(mojo, "buildContext", buildDefaultBuildContext());
+        MojoExtension.setVariableValueToObject(mojo, "buildContext", mockBuildContext());
         MojoExtension.setVariableValueToObject(mojo, "messages", buildMessages());
         return mojo;
     }
@@ -990,20 +986,18 @@ class YuiCompressorMojoTest {
     }
 
     /**
-     * Builds a {@link DefaultBuildContext} backed by a lenient mock of the sonatype legacy {@link BuildContext}.
+     * Builds a mocked Plexus build context.
      *
-     * @return a ready-to-use DefaultBuildContext
+     * @return a ready-to-use build context mock
      *
      * @throws Exception
      *             if mocking fails
      */
-    private DefaultBuildContext buildDefaultBuildContext() throws Exception {
-        final BuildContext legacyCtx = Mockito.mock(BuildContext.class);
-        final BuildConnection connection = Mockito.mock(BuildConnection.class);
-        final LegacySupport legacySupport = Mockito.mock(LegacySupport.class);
-        Mockito.lenient().when(legacyCtx.newFileOutputStream(ArgumentMatchers.any(File.class)))
+    private BuildContext mockBuildContext() throws Exception {
+        final BuildContext buildContext = Mockito.mock(BuildContext.class);
+        Mockito.lenient().when(buildContext.newFileOutputStream(ArgumentMatchers.any(File.class)))
                 .thenAnswer(inv -> Files.newOutputStream(((File) inv.getArgument(0)).toPath()));
-        return new DefaultBuildContext(legacyCtx, connection, legacySupport);
+        return buildContext;
     }
 
     /**

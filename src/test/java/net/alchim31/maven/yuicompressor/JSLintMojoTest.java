@@ -13,9 +13,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.maven.api.plugin.testing.MojoExtension;
-import org.apache.maven.plugin.LegacySupport;
-import org.codehaus.plexus.build.DefaultBuildContext;
-import org.codehaus.plexus.build.connect.BuildConnection;
+import org.codehaus.plexus.build.BuildContext;
 import org.codehaus.plexus.build.messages.MessageBuilder;
 import org.codehaus.plexus.build.messages.Messages;
 import org.junit.jupiter.api.Assertions;
@@ -23,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
-import org.sonatype.plexus.build.incremental.BuildContext;
 
 /**
  * Tests for {@link JSLintMojo} using direct instantiation.
@@ -115,15 +112,11 @@ class JSLintMojoTest {
      */
     private JSLintMojo createAndConfigureMojo(File warSourceDirectory) throws Exception {
         final var mojo = new JSLintMojo();
-        final BuildContext legacyCtx = Mockito.mock(BuildContext.class);
-        final BuildConnection connection = Mockito.mock(BuildConnection.class);
-        final LegacySupport legacySupport = Mockito.mock(LegacySupport.class);
+        final BuildContext buildContext = Mockito.mock(BuildContext.class);
         final Messages messages = createMessages();
 
-        Mockito.lenient().when(legacyCtx.newFileOutputStream(ArgumentMatchers.any(File.class)))
+        Mockito.lenient().when(buildContext.newFileOutputStream(ArgumentMatchers.any(File.class)))
                 .thenAnswer(inv -> Files.newOutputStream(((File) inv.getArgument(0)).toPath()));
-
-        final var buildContext = new DefaultBuildContext(legacyCtx, connection, legacySupport);
         MojoExtension.setVariableValueToObject(mojo, "buildContext", buildContext);
         MojoExtension.setVariableValueToObject(mojo, "messages", messages);
         MojoExtension.setVariableValueToObject(mojo, "skip", false);

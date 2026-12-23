@@ -17,9 +17,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
-import org.apache.maven.plugin.LegacySupport;
-import org.codehaus.plexus.build.DefaultBuildContext;
-import org.codehaus.plexus.build.connect.BuildConnection;
+import org.codehaus.plexus.build.BuildContext;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +27,6 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.sonatype.plexus.build.incremental.BuildContext;
 
 /**
  * The Class AggregationTestCase.
@@ -44,18 +41,7 @@ public class AggregationTestCase {
 
     /** The legacy build context. */
     @Mock
-    BuildContext legacyBuildContext;
-
-    /** The connection. */
-    @Mock
-    private BuildConnection connection;
-
-    /** The legacy support. */
-    @Mock
-    private LegacySupport legacySupport;
-
-    /** The default build context. */
-    DefaultBuildContext defaultBuildContext;
+    BuildContext buildContext;
 
     /**
      * Instantiates a new aggregation test case.
@@ -72,9 +58,8 @@ public class AggregationTestCase {
     @BeforeEach
     void setUp() throws IOException {
         // Ensure the mock returns a real OutputStream for output files
-        Mockito.lenient().when(this.legacyBuildContext.newFileOutputStream(ArgumentMatchers.any(File.class)))
+        Mockito.lenient().when(this.buildContext.newFileOutputStream(ArgumentMatchers.any(File.class)))
                 .thenAnswer(invocation -> Files.newOutputStream(((File) invocation.getArgument(0)).toPath()));
-        this.defaultBuildContext = new DefaultBuildContext(this.legacyBuildContext, connection, legacySupport);
     }
 
     /**
@@ -89,17 +74,17 @@ public class AggregationTestCase {
         target.setOutput(this.dir.toPath().resolve("output.js").toFile());
 
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertFalse(target.getOutput().exists());
 
         target.setIncludes(new String[] {});
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertFalse(target.getOutput().exists());
 
         target.setIncludes(new String[] { "**/*.js" });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertFalse(target.getOutput().exists());
     }
 
@@ -118,7 +103,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { f1.getName() });
 
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8),
                 new String(Files.readAllBytes(target.getOutput().toPath()), StandardCharsets.UTF_8));
@@ -143,7 +128,7 @@ public class AggregationTestCase {
 
         target.setIncludes(new String[] { f1.getName(), f2.getName() });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8)
@@ -153,7 +138,7 @@ public class AggregationTestCase {
         target.getOutput().delete();
         target.setIncludes(new String[] { "*.js" });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8)
@@ -180,7 +165,7 @@ public class AggregationTestCase {
 
         target.setIncludes(new String[] { f1.getName(), f1.getName(), f2.getName() });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8)
@@ -190,7 +175,7 @@ public class AggregationTestCase {
         target.getOutput().delete();
         target.setIncludes(new String[] { f1.getName(), "*.js" });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8)
@@ -217,7 +202,7 @@ public class AggregationTestCase {
 
         target.setIncludes(new String[] { f2.getName(), f1.getName() });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f2.toPath()), StandardCharsets.UTF_8)
@@ -245,7 +230,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { f1.getName(), f2.getName() });
 
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8) + "\n"
@@ -272,7 +257,7 @@ public class AggregationTestCase {
 
         target.setIncludes(new String[] { f1.getAbsolutePath(), f2.getName() });
         Assertions.assertFalse(target.getOutput().exists());
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
                 new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8)
@@ -300,7 +285,7 @@ public class AggregationTestCase {
         try {
             target.setIncludes(new String[] { f1.getAbsolutePath(), f2.getName() });
             Assertions.assertFalse(target.getOutput().exists());
-            target.run(null, this.defaultBuildContext);
+            target.run(null, this.buildContext);
             Assertions.assertTrue(target.getOutput().exists());
             Assertions.assertEquals(
                     new String(Files.readAllBytes(f1.toPath()), StandardCharsets.UTF_8)
@@ -335,7 +320,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { f1.getName(), f2.getName() });
         Assertions.assertFalse(target.getOutput().exists());
         // First call uses path that does not deal with previouslyIncluded so both files are added
-        final var content = target.run(previouslyIncluded, this.defaultBuildContext);
+        final var content = target.run(previouslyIncluded, this.buildContext);
         Assertions.assertEquals(2, content.size());
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(
@@ -347,7 +332,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { "*.js" });
         Assertions.assertFalse(target.getOutput().exists());
         // f1 was in previouslyIncluded so it is not included
-        Assertions.assertEquals(target.run(previouslyIncluded, this.defaultBuildContext),
+        Assertions.assertEquals(target.run(previouslyIncluded, this.buildContext),
                 Arrays.asList(f2.getCanonicalFile()));
         Assertions.assertTrue(target.getOutput().exists());
         Assertions.assertEquals(new String(Files.readAllBytes(f2.toPath()), StandardCharsets.UTF_8),
@@ -370,7 +355,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { f1.getName() });
         setField(target, "insertFileHeader", true);
 
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
 
         final var result = new String(Files.readAllBytes(target.getOutput().toPath()), StandardCharsets.UTF_8);
         Assertions.assertTrue(result.startsWith("/*01.js*/"), "Expected file header '/*01.js*/' but was: " + result);
@@ -394,7 +379,7 @@ public class AggregationTestCase {
         target.setInsertNewLine(true);
         setField(target, "insertFileHeader", true);
 
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
 
         final var result = new String(Files.readAllBytes(target.getOutput().toPath()), StandardCharsets.UTF_8);
         // Header should be "/*myfile.js*/\n" and then content, then "\n"
@@ -421,7 +406,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { f1.getName(), f2.getName() });
         setField(target, "fixLastSemicolon", true);
 
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
 
         final var result = new String(Files.readAllBytes(target.getOutput().toPath()), StandardCharsets.UTF_8);
         // Each file's content gets a semicolon appended
@@ -447,7 +432,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { f1.getName(), f2.getName() });
         setField(target, "removeIncluded", true);
 
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
 
         Assertions.assertFalse(f1.exists(), "f1 should be removed after aggregation");
         Assertions.assertFalse(f2.exists(), "f2 should be removed after aggregation");
@@ -471,7 +456,7 @@ public class AggregationTestCase {
         target.setOutput(this.dir.toPath().resolve("output.js").toFile());
         target.setIncludes(new String[] { "*.js" });
 
-        Assertions.assertThrows(IllegalStateException.class, () -> target.run(null, this.defaultBuildContext));
+        Assertions.assertThrows(IllegalStateException.class, () -> target.run(null, this.buildContext));
     }
 
     /**
@@ -487,7 +472,7 @@ public class AggregationTestCase {
         Files.write(f1.toPath(), "1".getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE);
 
         // Configure the legacy context to report incremental build
-        Mockito.when(this.legacyBuildContext.isIncremental()).thenReturn(true);
+        Mockito.when(this.buildContext.isIncremental()).thenReturn(true);
 
         final var target = new Aggregation();
         target.setOutput(this.dir.toPath().resolve("output.js").toFile());
@@ -496,7 +481,7 @@ public class AggregationTestCase {
         final Set<String> incrementalFiles = new HashSet<>();
         incrementalFiles.add(f1.getCanonicalPath());
 
-        final var result = target.run(null, this.defaultBuildContext, incrementalFiles);
+        final var result = target.run(null, this.buildContext, incrementalFiles);
         Assertions.assertEquals(1, result.size(), "Expected one file to be aggregated");
         Assertions.assertTrue(target.getOutput().exists(), "Output should exist after aggregation with delta");
     }
@@ -514,7 +499,7 @@ public class AggregationTestCase {
         Files.write(f1.toPath(), "1".getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE);
 
         // Configure the legacy context to report incremental build
-        Mockito.when(this.legacyBuildContext.isIncremental()).thenReturn(true);
+        Mockito.when(this.buildContext.isIncremental()).thenReturn(true);
 
         final var target = new Aggregation();
         target.setOutput(this.dir.toPath().resolve("output.js").toFile());
@@ -523,7 +508,7 @@ public class AggregationTestCase {
         // No files in the incremental delta set
         final Set<String> incrementalFiles = new HashSet<>();
 
-        final var result = target.run(null, this.defaultBuildContext, incrementalFiles);
+        final var result = target.run(null, this.buildContext, incrementalFiles);
         Assertions.assertTrue(result.isEmpty(), "Expected no files to be aggregated when no delta");
         Assertions.assertFalse(target.getOutput().exists(), "Output should not be created when no delta");
     }
@@ -547,7 +532,7 @@ public class AggregationTestCase {
         target.setIncludes(new String[] { "*.js" });
         setField(target, "excludes", new String[] { "exclude.js" });
 
-        target.run(null, this.defaultBuildContext);
+        target.run(null, this.buildContext);
 
         Assertions.assertTrue(target.getOutput().exists());
         final var result = new String(Files.readAllBytes(target.getOutput().toPath()), StandardCharsets.UTF_8);
