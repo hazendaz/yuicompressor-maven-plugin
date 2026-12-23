@@ -8,6 +8,14 @@
     "optional" : false,
     "integrity" : "sha512:P0SpMtjADP7uLrBXvNfDAaLQKQY+CpFuHiCzrsSHfRnWei/YqvWPotWgATPRYCEop/UJEv+2yrx7D9x/vaP4oQ=="
   }, {
+    "groupId" : "args4j",
+    "artifactId" : "args4j",
+    "version" : "2.37",
+    "scope" : "compile",
+    "type" : "jar",
+    "optional" : false,
+    "integrity" : "sha512:Ije4+gos1gJjekeySJNIb/glHv3AuemSI5ufhwrFjWZDMoDivBa8gnQJWBHwKc/cAvzjExyfLpY1L/+SOrMfiw=="
+  }, {
     "groupId" : "com.github.spotbugs",
     "artifactId" : "spotbugs-annotations",
     "version" : "4.10.5",
@@ -72,14 +80,6 @@
     "type" : "jar",
     "optional" : false,
     "integrity" : "sha512:NO5arVewtQfonIlzBvcwQ/gPoOsCtFPlTZBS/rCAig0u2DXYiJRiEZIdK/czeAsZ/2Nkec4ZufSIFLpgCHM84Q=="
-  }, {
-    "groupId" : "com.yahoo.platform.yui",
-    "artifactId" : "yuicompressor",
-    "version" : "2.4.8",
-    "scope" : "compile",
-    "type" : "jar",
-    "optional" : false,
-    "integrity" : "sha512:uiWIvVDqowBbGRnarZ+chqMzUc65t7XwqaSYpUjMUj6Z+TRZF6ZDA/jiOSX+6iJjhtPqwB9kD3iNG+THzwMV4A=="
   }, {
     "groupId" : "commons-codec",
     "artifactId" : "commons-codec",
@@ -377,6 +377,14 @@
     "optional" : false,
     "integrity" : "sha512:CglWyxAYyWnCt85HbkxV8aSw4qM2YoqX4yrk1DnOBgixPPuGbajnStt9H6SDmpf1SsNPLQdihetwA8tsGpjrcQ=="
   }, {
+    "groupId" : "org.codelibs",
+    "artifactId" : "yuicompressor",
+    "version" : "2.4.11",
+    "scope" : "compile",
+    "type" : "jar",
+    "optional" : false,
+    "integrity" : "sha512:7FKEJJEp+0dHnEJPxFQEtTn04SJALJ3EeRaOabRqRVjSZsL5L4ARKeZV0lBJ361RLdhIF8eYb1HuZPOJhXRZxg=="
+  }, {
     "groupId" : "org.eclipse.sisu",
     "artifactId" : "org.eclipse.sisu.inject",
     "version" : "1.1.2",
@@ -417,14 +425,6 @@
     "optional" : false,
     "integrity" : "sha512:BaiA/Wif1bPzEClI5RtbOtdnhc2O1CYB5hUXVLO9O9iBJljY99mLiDJjrGHGXrPgYSFeQUs+GRw8dWx5COz4Lw=="
   }, {
-    "groupId" : "org.junit.jupiter",
-    "artifactId" : "junit-jupiter-engine",
-    "version" : "6.1.3",
-    "scope" : "test",
-    "type" : "jar",
-    "optional" : false,
-    "integrity" : "sha512:fcs+WsZewAUoV1epV31eTtXm+tYq7YkOXMdygBRg+JdG/lWZAV52MP4bxRMGTTy1A3uUWYQPdWDDpJn5B4KEKg=="
-  }, {
     "groupId" : "org.junit.platform",
     "artifactId" : "junit-platform-commons",
     "version" : "6.1.3",
@@ -432,14 +432,6 @@
     "type" : "jar",
     "optional" : false,
     "integrity" : "sha512:8RcCf6f/4s1dJJYtEVulAL7i90jz2vxR4LyYiqE0n7W2L0AxE1BW6ya1+7KpXFRgoS+lQDeu+/zv/0mFkLM+bg=="
-  }, {
-    "groupId" : "org.junit.platform",
-    "artifactId" : "junit-platform-engine",
-    "version" : "6.1.3",
-    "scope" : "test",
-    "type" : "jar",
-    "optional" : false,
-    "integrity" : "sha512:J+fymIMPdlwzACRqepdcqYxRQ+vAQE/HnYxEvpCY4FvRwUrJfcjOQIjAD7EIWQMvXj6ap75Japs0XxHc74QP3g=="
   }, {
     "groupId" : "org.mockito",
     "artifactId" : "mockito-core",
