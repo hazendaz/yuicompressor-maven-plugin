@@ -159,12 +159,6 @@
             </dependency>
 
             <dependency>
-                <groupId>org.codehaus.plexus</groupId>
-                <artifactId>plexus-xml</artifactId>
-                <version>3.1.2</version>
-            </dependency>
-
-            <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-bom</artifactId>
                 <version>${mockito.version}</version>
@@ -257,9 +251,11 @@
             <scope>compile</scope>
         </dependency>
 
+        <!-- Optional Dependency Must be Included -->
         <dependency>
             <groupId>org.codehaus.plexus</groupId>
             <artifactId>plexus-xml</artifactId>
+            <version>3.1.2</version>
             <scope>test</scope>
         </dependency>
 
