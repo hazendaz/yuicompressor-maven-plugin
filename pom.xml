@@ -251,7 +251,9 @@
             <scope>compile</scope>
         </dependency>
 
-        <!-- Optional Dependency Must be Included -->
+        <!-- TODO: When upgrading maven-plugin-testing-harness to 3.6.0, remove this plexus-xml test dependency
+             and its usedDependency entry in maven-dependency-plugin. See https://github.com/apache/maven-plugin-testing/pull/325 -->
+        <!-- MojoExtension needs XmlStreamReader and Xpp3Dom, which moved out of plexus-utils in 4.x. -->
         <dependency>
             <groupId>org.codehaus.plexus</groupId>
             <artifactId>plexus-xml</artifactId>
@@ -279,6 +281,16 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <configuration>
+                    <usedDependencies>
+                        <usedDependency>org.codehaus.plexus:plexus-xml</usedDependency>
+                    </usedDependencies>
+                </configuration>
+            </plugin>
+
             <!-- TODO: JWL Delete after base-parent 65 released -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
